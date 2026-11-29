@@ -1,0 +1,76 @@
+name: Build Secure Bahmni student apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: ubuntu-latest
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip pyinstaller -r secure_bahmni/requirements.txt
+      # The runner imports the collector itself (--hidden-import), so the collector and requests/urllib3 are
+      # bundled into the ONE executable; nothing is launched through sys.executable.
+      - name: Build Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name SecureBahmniStudent --paths secure_bahmni --hidden-import bahmni_v3z_auto25 --collect-data certifi secure_bahmni/secure_student.py
+          New-Item -ItemType Directory -Force -Path release/keys | Out-Null
+          Copy-Item dist/SecureBahmniStudent.exe release/
+          Copy-Item secure_bahmni/keys/README.txt release/keys/README.txt
+          Copy-Item secure_bahmni/ENVIRONMENT.example release/
+          Copy-Item secure_bahmni/client_config.example.json release/
+          Copy-Item secure_bahmni/STUDENT_GUIDE.txt release/
+          Compress-Archive -Path release/* -DestinationPath SecureBahmni-windows-x64.zip -Force
+      - name: Build Linux executable
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name secure-bahmni-student --paths secure_bahmni --hidden-import bahmni_v3z_auto25 --collect-data certifi secure_bahmni/secure_student.py
+          mkdir -p release/keys
+          cp dist/secure-bahmni-student release/
+          cp secure_bahmni/keys/README.txt release/keys/
+          cp secure_bahmni/ENVIRONMENT.example release/
+          cp secure_bahmni/client_config.example.json release/
+          cp secure_bahmni/STUDENT_GUIDE.txt release/
+          chmod +x release/secure-bahmni-student
+          tar -czf SecureBahmni-linux-x64.tar.gz -C release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecureBahmni-${{ matrix.name }}
+          path: SecureBahmni-*
+  termux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Android Termux bundle
+        run: |
+          B=release/SecureBahmni-Termux
+          mkdir -p "$B"
+          # secure_bahmni/ is self-contained (collector, phone_run, requirements-termux.txt, keys/ ...)
+          rsync -a --exclude '__pycache__' --exclude '.build-venv' --exclude 'dist' --exclude 'build' secure_bahmni "$B/"
+          rm -f "$B/secure_bahmni/keys/private_key.pem"
+          cp secure_bahmni/packaging/termux-launcher.sh "$B/"
+          cp secure_bahmni/termux_install.sh "$B/"
+          chmod +x "$B/termux-launcher.sh" "$B/termux_install.sh"
+          # smoke test: the bundle must contain everything the runner needs
+          for f in secure_bahmni/secure_student.py secure_bahmni/bahmni_v3z_auto25.py secure_bahmni/secure_crypto.py secure_bahmni/secure_net.py secure_bahmni/secure_location.py secure_bahmni/requirements-termux.txt; do test -f "$B/$f" || { echo "missing $f"; exit 1; }; done
+          tar -czf SecureBahmni-android-termux.tar.gz -C release SecureBahmni-Termux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecureBahmni-android-termux
+          path: SecureBahmni-android-termux.tar.gz

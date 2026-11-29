@@ -1,0 +1,9 @@
+{
+  "student_id": "student01",
+  "token": "PUT-THE-LONG-CODE-FROM-THE-ADMINISTRATOR-HERE",
+  "location_url": "https://raw.githubusercontent.com/OWNER/REPO/main/server_location.json",
+  "fallback_server": "https://inbox.example.org",
+  "bahmni_base": "https://192.168.10.6",
+  "ward": "Medical Ward",
+  "verify_tls": false
+}

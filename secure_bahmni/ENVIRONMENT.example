@@ -1,0 +1,17 @@
+# Set on the central server only. Replace every example with long random secrets.
+SBAHMNI_STUDENT_TOKENS=student01:REPLACE_WITH_RANDOM_TOKEN,student02:REPLACE_WITH_ANOTHER_RANDOM_TOKEN
+SBAHMNI_ADMIN_TOKENS=REPLACE_WITH_RANDOM_ADMIN_TOKEN
+SBAHMNI_STORE=/srv/secure-bahmni/inbox
+SBAHMNI_BIND=127.0.0.1
+SBAHMNI_PORT=8765
+# SBAHMNI_MAX_BYTES=268435456   # per-upload limit (default 256 MiB)
+# SBAHMNI_MAX_UPLOADS=4         # simultaneous uploads
+
+# Set on each student device (unique ID and token per student).
+SBAHMNI_SERVER=https://approved-host.example.org
+SBAHMNI_STUDENT_ID=student01
+SBAHMNI_STUDENT_TOKEN=REPLACE_WITH_STUDENT_TOKEN
+# SBAHMNI_OUTBOX=~/ward_data/secure_bahmni/outbox
+
+# Set on administrator workstation.
+SBAHMNI_ADMIN_TOKEN=REPLACE_WITH_RANDOM_ADMIN_TOKEN

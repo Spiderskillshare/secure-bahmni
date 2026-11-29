@@ -1,0 +1,18 @@
+keys/private_key.pem
+keys/*.key
+outbox/
+admin/decrypted/
+secure_store/
+__pycache__/
+*.pyc
+.build-venv/
+build/
+dist/
+*.spec
+# never commit collected patient data or secrets
+ward_data/
+*.db
+*.sbh
+.env
+admin/client_configs/
+client_config.json

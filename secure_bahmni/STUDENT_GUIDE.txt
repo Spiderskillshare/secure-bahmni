@@ -1,0 +1,24 @@
+SECURE BAHMNI - STUDENT GUIDE (no technical knowledge needed)
+
+The administrator sends you a folder containing:
+   the app            (SecureBahmniStudent.exe on Windows, or the Android bundle)
+   client_config.json (your personal settings - do not share it)
+   keys\public_key.pem
+
+WINDOWS
+  1. Keep the three items together in one folder (do not move the "keys" folder out of it).
+  2. Double-click SecureBahmniStudent.exe.
+  3. Type your personal Bahmni user name and password when asked (the password is hidden while you type).
+  4. Wait. The app downloads the ward data, encrypts it and sends it. It says "Finished" at the end.
+  If the internet or hospital Wi-Fi drops, just double-click the app again: it continues, and anything that
+  could not be sent is sent automatically.
+
+ANDROID (Termux) - first time only
+  1. Install Termux from F-Droid (not the Play Store version). Copy the Android bundle to the phone and extract it.
+  2. In Termux:   cd SecureBahmni-Termux      then      bash termux_install.sh
+  3. Put client_config.json in the folder secure_bahmni and public_key.pem in secure_bahmni/keys.
+  Every time:     cd SecureBahmni-Termux      then      ./termux-launcher.sh
+
+IF SOMETHING GOES WRONG
+  Take a photo of the screen and send it to the administrator. Never send your Bahmni password or the contents of
+  client_config.json in a message.

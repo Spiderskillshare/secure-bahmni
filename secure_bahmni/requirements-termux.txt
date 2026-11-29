@@ -1,0 +1,2 @@
+# Termux: cryptography comes from the Termux package (pkg install python-cryptography); pip would try to compile it.
+requests>=2.31

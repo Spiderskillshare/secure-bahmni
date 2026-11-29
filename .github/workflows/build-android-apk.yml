@@ -30,7 +30,7 @@ jobs:
         with:
           name: SecureBahmni-student-apk
           path: android/bin/*.apk
-- name: Upload build log (when the build fails)
+      - name: Upload build log (when the build fails)
         if: failure()
         uses: actions/upload-artifact@v4
         with:

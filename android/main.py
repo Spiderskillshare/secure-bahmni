@@ -3,6 +3,28 @@ encryption and upload as the desktop/Termux version. The student only types the 
 import io, os, sys, threading, traceback
 from pathlib import Path
 
+
+def _globalize_libpython():
+    """Android: make libpython's symbols visible to extension modules that are not linked against it
+    (the Rust-based cryptography _rust.abi3.so otherwise fails with: cannot locate symbol "PyExc_TypeError")."""
+    try:
+        import ctypes
+        paths = []
+        with open('/proc/self/maps') as f:
+            for line in f:
+                if 'libpython' in line:
+                    path = line.split()[-1]
+                    if path.endswith('.so') and path not in paths:
+                        paths.append(path)
+        for path in paths:
+            ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
+    except Exception:
+        pass
+
+
+_globalize_libpython()
+
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window

@@ -160,8 +160,8 @@ def main(argv=None):
 
     key_path = find_public_key(a.public_key)
     try:
-        from cryptography.hazmat.primitives import serialization
-        serialization.load_pem_public_key(key_path.read_bytes())
+        from secure_crypto import check_public_key
+        check_public_key(key_path.read_bytes())
     except Exception as e:
         raise SystemExit(f'{key_path} is not a valid PEM public key: {e}')
 

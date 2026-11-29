@@ -10,13 +10,24 @@ verified server is used; if there is none, the configured fallback server ("cont
 from __future__ import annotations
 import base64, json, os, time, urllib.request
 from pathlib import Path
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
+try:
+    if os.environ.get('SBAHMNI_PORTABLE_CRYPTO'):          # test switch: behave like the Android build
+        raise ImportError('portable crypto forced')
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    HAVE_CRYPTOGRAPHY = True
+except ImportError:            # Android APK: verification uses portable_crypto
+    HAVE_CRYPTOGRAPHY = False
+    import portable_crypto
+
+    class InvalidSignature(Exception):
+        pass
 from secure_net import check_server_url
 
 MAX_DOC = 64 * 1024
-_PSS = lambda: padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH)
+if HAVE_CRYPTOGRAPHY:
+    _PSS = lambda: padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH)
 
 
 def canonical(payload: dict) -> bytes:
@@ -33,7 +44,10 @@ def verify_doc(doc, public_pem: bytes) -> dict:
     """Return the payload if the signature is valid, else raise ValueError."""
     try:
         payload = doc['payload']; sig = base64.b64decode(doc['signature'], validate=True)
-        serialization.load_pem_public_key(public_pem).verify(sig, canonical(payload), _PSS(), hashes.SHA256())
+        if HAVE_CRYPTOGRAPHY:
+            serialization.load_pem_public_key(public_pem).verify(sig, canonical(payload), _PSS(), hashes.SHA256())
+        elif not portable_crypto.rsa_pss_verify(portable_crypto.load_rsa_public(public_pem), canonical(payload), sig):
+            raise InvalidSignature()
         if payload.get('version') != 1 or not isinstance(payload.get('issued'), int):
             raise ValueError('unsupported location file')
         payload['server'] = check_server_url(payload['server'])

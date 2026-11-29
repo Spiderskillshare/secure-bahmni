@@ -5,7 +5,7 @@ package.domain = org.securebahmni
 source.dir = .
 source.include_exts = py,json,pem,txt
 version = 1.0
-requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0,sqlite3,openssl,requests,urllib3,idna,certifi,charset-normalizer,cffi,cryptography
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0,sqlite3,openssl,requests,urllib3,idna,certifi,charset-normalizer,pyjnius
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,WAKE_LOCK

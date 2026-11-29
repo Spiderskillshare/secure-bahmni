@@ -219,6 +219,8 @@ class QuickPool(_TPE):
         return super().__exit__(et, ev, tb)
 
 
+_DASH = "\u2013"   # kept outside f-string expressions (Python 3.11 compatible)
+
 def hard_exit(code):
     """Leave now: worker threads blocked on the network would otherwise keep the program open until their timeout."""
     try:
@@ -2808,9 +2810,14 @@ def drugchart_value_html(v):
             slots += f"<span class='mk {c}' title='{E(why, quote=True)}'>{hh}{ch}</span>"
         st = str(m.get("status") or "").strip()
         extra = " \u00b7 ".join(x for x in (STATUS_LABEL.get(st.lower(), st), str(m.get("note") or m.get("reason") or "").strip()) if x)
-        rows.append(f"<tr><td data-l=Drug><b>{E(L['name'])}</b>{' <span class=\"pill PRN\">PRN</span>' if L['prn'] else ''}</td>"
-                    f"<td data-l=Dose>{E((L['dose'] + ' ' + L['units']).strip()) or '\u2013'}</td><td data-l=Route>{E(L['route']) or '\u2013'}</td>"
-                    f"<td data-l=Frequency>{E(L['freq']) or '\u2013'}</td><td class=sl data-l=Times>{slots or '<span class=nr>\u2013</span>'}</td>"
+        prn = ' <span class="pill PRN">PRN</span>' if L['prn'] else ''
+        dose_s = E((L['dose'] + ' ' + L['units']).strip()) or _DASH
+        route_s = E(L['route']) or _DASH
+        freq_s = E(L['freq']) or _DASH
+        slots_s = slots or '<span class=nr>' + _DASH + '</span>'
+        rows.append(f"<tr><td data-l=Drug><b>{E(L['name'])}</b>{prn}</td>"
+                    f"<td data-l=Dose>{dose_s}</td><td data-l=Route>{route_s}</td>"
+                    f"<td data-l=Frequency>{freq_s}</td><td class=sl data-l=Times>{slots_s}</td>"
                     f"<td class=ex data-l=Note>{E(extra)}</td></tr>")
     if not rows:
         return ""
@@ -3119,7 +3126,7 @@ def vitals_sources(vit, cols, age):
             flag = ("H" if (sy is not None and sy > 140) or (di is not None and di > 90) else
                     "L" if (sy is not None and sy < 90) or (di is not None and di < 60) else "") if adult else ""
             pts.append((dt, sy if sy is not None else di, di if sy is not None else None,
-                        f"{int(sy) if sy is not None else '\u2013'}/{int(di) if di is not None else '\u2013'} mmHg", flag))
+                        f"{int(sy) if sy is not None else _DASH}/{int(di) if di is not None else _DASH} mmHg", flag))
         src += vit_source("Sys,Dia,BP", "Blood pressure (systolic / diastolic)", "mmHg", "90\u2013140 / 60\u201390 mmHg (adult)" if adult else "", pts)
     return src
 
@@ -3168,7 +3175,8 @@ def lab_plot(rows, mini=False, w=None, h=None):
         g += f"<rect class=band x={L} y={Y(hi):.1f} width={w - L - R} height={max(h - B - Y(hi), 1):.1f} />"
     elif lo is not None:
         g += f"<rect class=band x={L} y={T} width={w - L - R} height={max(Y(lo) - T, 1):.1f} />"
-    g += f"<polyline class=ln points='{' '.join(f'{X(t):.1f},{Y(r['num']):.1f}' for t, r in pts)}' />"
+    poly_pts = ' '.join(f'{X(t):.1f},{Y(r["num"]):.1f}' for t, r in pts)
+    g += f"<polyline class=ln points='{poly_pts}' />"
     for t, r in pts:
         val_ = f"{r['q']}{r['res']} {r['unit']}".strip()
         g += (f"<circle class='lp {r['flag']}{' qual' if r['q'] else ''}' cx={X(t):.1f} cy={Y(r['num']):.1f} r={2.2 if mini else 3.4} "
@@ -3378,7 +3386,7 @@ def render_patient(label, d, files, fprefix="files/", meta=None):
             + f"<a class=prev href='#' title='Previous patient'>‹</a>"
             f"<a class=next href='#' title='Next patient'>›</a></span>"
             f"<small>{E(meta['ward'])} · {E((meta['section'] + ' · ') if meta['section'] else '')}{E(meta['room'])} · {E(_bed_label(meta['bed']))}"
-            f" · {meta['age']}y" + (f" · admitted {meta['admitted']} (day <b class=hd data-from='{meta["admitted"]}'>{meta['day']}</b>)" if meta["admitted"] else "") + "</small></h2>")
+            f" · {meta['age']}y" + (f" · admitted {meta['admitted']} (day <b class=hd data-from='{meta['admitted']}'>{meta['day']}</b>)" if meta["admitted"] else "") + "</small></h2>")
     attrs = meta.get("attributes") or []
     amap = {k: v for k, v in attrs}
     bd = str(meta.get("birthdate") or "")
@@ -3632,7 +3640,7 @@ def patient_card(m, href=None):
     dxk = "|".join(str(n).strip().lower() for n, _t in (m.get("dx_all") or []))
     return (f"<div class=pc {attrs(m)} data-dx='{E(dxk, quote=True)}' data-f='{E(m.get('rel', ''), quote=True)}'><div class=pc-top><a class=pc-name href='{E(href, quote=True)}'>{E(shown_name(m))}</a>"
             f"<span class=pc-sx><span class='badge {m['sex']}'>{m['sex']}</span> {E(age)}</span></div>"
-            f"<div class=pc-sub>{E(bed) or '\u2013'} \u00b7 <span class=k>#{E(str(m.get('patient_id') or ''))}</span></div>"
+            f"<div class=pc-sub>{E(bed) or _DASH} \u00b7 <span class=k>#{E(str(m.get('patient_id') or ''))}</span></div>"
             f"<div class=pc-dx>{dx_chips(m)}</div>"
             f"<div class=pc-chips><span class=chip>Day <b class=hd data-from='{m['admitted']}'>{m['day']}</b></span>"
             f"<span class=chip>Drugs <b>{m['drugs']}</b></span>{ab}"
@@ -3691,7 +3699,7 @@ def render_index(metas, wdata=None, files=False, day=""):
                 last_sec = section
             rm = sorted((m for m in wm if m["room"] == room and m["section"] == section), key=lambda m: natkey(m["bed"]))
             cards = "".join(patient_card(m, quote(m["rel"]) if files and m.get("rel") else None) for m in rm)
-            h.append(f"<div class=rm><h4>{E(room) or '\u2013'}</h4><div class=plist>{cards}</div></div>")
+            h.append(f"<div class=rm><h4>{E(room) or _DASH}</h4><div class=plist>{cards}</div></div>")
     h.append("</div>" + list_data_pane(wdata, metas))
     h.append("<script>var DAYF=" + json.dumps(day) + ";" + LIST_FILTER_JS + "</script>")
     return "\n".join(h)
@@ -4321,8 +4329,9 @@ def build_pages(out, metas, bodies, base, uuid_of, wdata=None):
         if not ms:
             continue
         if PHONE_MODE:          # old links keep working: they land on the phone list
+            frag = "#M" if sex == "M" else "#F" if sex == "F" else ""
             save_file(out / fname, "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                      f"<meta http-equiv=refresh content='0;url=PHONE.html{'#M' if sex == 'M' else '#F' if sex == 'F' else ''}'>"
+                      f"<meta http-equiv=refresh content='0;url=PHONE.html{frag}'>"
                       "<p><a href='PHONE.html'>Open the patient list</a></p>")
             continue
         ordered = sorted(ms, key=lambda m: (natkey(m["ward"]), natkey(m["section"]), natkey(m["room"]), natkey(m["bed"])))

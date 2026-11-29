@@ -10,6 +10,7 @@ orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,WAKE_LOCK
 android.api = 34
+android.ndk = 25b
 android.minapi = 24
 android.archs = arm64-v8a
 android.accept_sdk_license = True
